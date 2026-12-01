@@ -24,11 +24,8 @@ Rules: `AGENTS.md`. Layout: `docs/ARCHITECTURE.md`. Offline gap detail:
   kind `#48`/`#54` with list evidence `#81`; Packages `#49`/`#53`;
   pre-2.1 checker `#38`; `code` / real `GRESCR01` evidence `#37`.
 - **Dependencies:** `seihai-core` and `seihai-draw` are paired at tag
-  `v0.7.2`, and `seihai-rc` is pinned by rev
-  `fcfd2cc264fece3838a1acca56b1d2d3cc217a17` (its `main`, on core
-  `v0.7.2`), so the lock holds one core (squirelworks/seihai-core#79,
-  #123). **No `seihai-rc` tag on that core yet**: move to seihai-rc v0.2.0
-  when it ships (seihai-rc#66).
+  `v0.8.0`, and `seihai-rc` is pinned to tag `v0.2.0`
+  ([#138](https://github.com/squirelworks/seihai-servertools/pull/138)).
 - Core's `Era::V140` registration is vocabulary only here; tools keep
   explicit `V217` script checks and make no native 1.40 claim.
 
@@ -36,12 +33,10 @@ Rules: `AGENTS.md`. Layout: `docs/ARCHITECTURE.md`. Offline gap detail:
 
 ### Dependencies
 
-- [ ] Move `seihai-rc` to a **tag** when its v0.2.0 release ships
-      ([seihai-rc#66](https://github.com/squirelworks/seihai-rc/issues/66)).
-      It remains pinned to rev `fcfd2cc264fece3838a1acca56b1d2d3cc217a17`;
-      core/draw are paired at `v0.7.2`, with one core in the lock file
-      ([#106](https://github.com/squirelworks/seihai-servertools/pull/106)).
-      The alignment is done; the published-tag requirement is not.
+- [x] Pin `seihai-rc` to the published `v0.2.0` tag
+      ([#138](https://github.com/squirelworks/seihai-servertools/pull/138),
+      [seihai-rc#66](https://github.com/squirelworks/seihai-rc/issues/66)).
+
 
 ### Lab / suite
 
@@ -85,10 +80,11 @@ Rules: `AGENTS.md`. Layout: `docs/ARCHITECTURE.md`. Offline gap detail:
 
 ### Release / milestone
 
-- [ ] Complete the remaining [#99](https://github.com/squirelworks/seihai-servertools/issues/99)
-      first-release gates: published dependency tags (including the RC tag),
-      release builds for Linux, Windows and macOS x86_64/arm64, the release
-      PR and owner publication. Neither #106 nor #110 completes these gates.
+- [ ] Reconcile release evidence for [#99](https://github.com/squirelworks/seihai-servertools/issues/99),
+      including Linux, Windows and macOS x86_64/arm64 builds and owner
+      publication. The release PR and dependency tag pins landed in
+      [#138](https://github.com/squirelworks/seihai-servertools/pull/138).
+
 
 ### Offline classic tools
 
@@ -121,8 +117,8 @@ not duplicate that table here.
 - [x] One-core dependency alignment:
       [#106](https://github.com/squirelworks/seihai-servertools/pull/106)
       pairs core/draw at `v0.7.2` and RC rev
-      `fcfd2cc264fece3838a1acca56b1d2d3cc217a17`; the published RC tag
-      remains open above.
+      `fcfd2cc264fece3838a1acca56b1d2d3cc217a17` at that point; #138
+      superseded the revision pin with the published tag.
 - [x] Selected-build world checks:
       [#110](https://github.com/squirelworks/seihai-servertools/pull/110)
       adds `check --client LABEL`, `check --list-clients` and the window's
