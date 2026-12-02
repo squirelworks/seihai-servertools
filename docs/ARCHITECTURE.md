@@ -3,6 +3,32 @@
 How `seihai-servertools` is put together and where new work goes. Read
 `AGENTS.md` (the rules) first, then this, then `docs/NEXT.md`.
 
+## Saved lab and setup configuration
+
+Lab start builds its plan in memory and reads the selected world's existing
+configuration. There is no separate lab settings file or common schema version.
+
+- **Legacy gserver** uses `<world>/servers/<name>/config/serveroptions.txt`.
+  The setup editor handles case-insensitive `key=value` settings and preserves
+  unknown keys, comments, and blank lines when updating managed settings.
+  See [go-public setup](design/go-public.md#the-settings-it-changes) for the
+  settings managed by the wizard.
+- **Rust gserver** uses `<rust-world>/config/server.txt`. The lab reader takes
+  `bind`, `port`, and `listserver` from `key=value` lines, with inline
+  `#` comments. Missing values default to `127.0.0.1`, `14802`, and an empty
+  listserver value, respectively. The capacity editor changes the matching
+  setting and preserves unrelated lines.
+- **Listserver** uses `<world>/seihai-listserver.toml`. The lab reader takes
+  typed settings from valid TOML and uses a best-effort line scan for malformed
+  files. Its defaults include bind `127.0.0.1`, registration port `14900`,
+  `max_connections = 256`, and `silent_list_after_ms = 0`. These are reader
+  defaults. The host wizard writes its own selected settings, including client
+  ports whose suggested defaults are `14921`, `14922`, and `14923`.
+  For valid TOML, setup edits preserve comments, order, and unknown keys.
+
+These formats belong to their respective servers. The format number in
+`check --json` describes checker output and does not version these files.
+
 ## Crates
 
 ```
