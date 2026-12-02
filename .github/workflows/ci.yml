@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+
+# Keep main runs independent; a newer run supersedes only the same PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Lab machine and VM names, home paths and image-relative code addresses
@@ -34,6 +40,8 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+        # Ready-for-review starts a full run under the existing job names.
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
       # The command-line-only build for headless servers must keep building.
       - run: cargo build -p seihai-servertools --no-default-features
 
