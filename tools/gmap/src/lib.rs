@@ -166,7 +166,14 @@ fn make(o: &Opts) -> Result<(), String> {
                 return Err("--links needs DIR and START".into());
             };
             let index = files::level_index(Path::new(dir));
-            worldmap::from_links(start, files::level_loader(&index))?
+            worldmap::from_links_with_key(start, files::level_loader(&index), |name| {
+                let basename = files::base_name(name);
+                if index.contains_key(&basename) {
+                    basename
+                } else {
+                    name.to_ascii_lowercase()
+                }
+            })?
         }
         _ => return Err("use one of --width N LEVEL..., --names DIR, --links DIR START".into()),
     };
@@ -228,4 +235,42 @@ fn render_gmap(src: &Path, dst: &Path, o: &Opts) -> Result<(), String> {
     }
     report_missing(&report.missing_images);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn links_place_each_resolved_level_once() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("levels");
+        std::fs::create_dir_all(dir.join("nested")).unwrap();
+        std::fs::write(
+            dir.join("start.nw"),
+            concat!(
+                "GLEVNW01\n",
+                "LINK side.nw 63 0 1 64 0 0\n",
+                "LINK levels/side.nw 0 0 64 1 0 0\n",
+                "LINK nested/other.nw 0 63 64 1 0 0\n",
+            ),
+        )
+        .unwrap();
+        std::fs::write(dir.join("side.nw"), "GLEVNW01\n").unwrap();
+        std::fs::write(dir.join("nested/other.nw"), "GLEVNW01\n").unwrap();
+        let out = root.path().join("out.gmap");
+        assert_eq!(
+            run(&[
+                "make",
+                out.to_str().unwrap(),
+                "--links",
+                dir.to_str().unwrap(),
+                "start.nw"
+            ]),
+            ExitCode::SUCCESS
+        );
+        let built = Gmap::parse(&std::fs::read_to_string(out).unwrap()).unwrap();
+        assert_eq!((built.width, built.height), (2, 2));
+        assert_eq!(built.names, ["start.nw", "side.nw", "nested/other.nw", ""]);
+    }
 }
