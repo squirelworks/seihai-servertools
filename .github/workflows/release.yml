@@ -56,8 +56,12 @@ jobs:
       - name: Package (windows)
         if: runner.os == 'Windows'
         run: |
+          $buildDir = 'target/${{ matrix.target }}/release'
+          if (-not (Test-Path -LiteralPath "$buildDir/seihai-servertools.exe" -PathType Leaf)) {
+            throw "Missing packaged launcher: $buildDir/seihai-servertools.exe"
+          }
           New-Item -ItemType Directory -Force dist/${{ matrix.name }}
-          Get-ChildItem target/${{ matrix.target }}/release/seihai-*.exe | Copy-Item -Destination dist/${{ matrix.name }}/
+          Get-ChildItem "$buildDir/seihai-*.exe" | Copy-Item -Destination dist/${{ matrix.name }}/
           Copy-Item README.md,LICENSE-MIT,LICENSE-APACHE,scripts/lab/start.bat dist/${{ matrix.name }}/
           Compress-Archive -Path dist/${{ matrix.name }} -DestinationPath ${{ matrix.name }}.zip
       - uses: actions/upload-artifact@v4
@@ -124,3 +128,4 @@ jobs:
             gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --latest
           fi
           echo "Published: $(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json url -q .url)" >> "$GITHUB_STEP_SUMMARY"
+
