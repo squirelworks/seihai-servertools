@@ -81,7 +81,7 @@ struct Args {
     force: bool,
 }
 
-fn args(words: &[&str]) -> Result<Args, String> {
+fn args(words: &[&str], options: &[&str]) -> Result<Args, String> {
     let mut a = Args {
         plain: Vec::new(),
         named: BTreeMap::new(),
@@ -89,11 +89,16 @@ fn args(words: &[&str]) -> Result<Args, String> {
     };
     let mut it = words.iter();
     while let Some(w) = it.next() {
-        if *w == "--force" {
-            a.force = true;
-        } else if let Some(name) = w.strip_prefix("--") {
-            let v = it.next().ok_or(format!("--{name} needs a value"))?;
-            a.named.insert(name.to_string(), v.to_string());
+        if let Some(name) = w.strip_prefix("--") {
+            if !options.contains(&name) {
+                return Err(format!("unknown option {w}"));
+            }
+            if name == "force" {
+                a.force = true;
+            } else {
+                let v = it.next().ok_or(format!("--{name} needs a value"))?;
+                a.named.insert(name.to_string(), v.to_string());
+            }
         } else {
             a.plain.push(w.to_string());
         }
@@ -371,7 +376,7 @@ fn write_all(root: &Path, files: &[(PathBuf, Vec<u8>)], force: bool) -> Result<(
 }
 
 fn split_cmd(words: &[&str]) -> Result<String, String> {
-    let a = args(words)?;
+    let a = args(words, &["root", "into", "chunks", "out", "force"])?;
     let [world_file] = a.plain.as_slice() else {
         return Err("split needs one WORLD.txt".into());
     };
@@ -556,7 +561,7 @@ pub fn stats(
 }
 
 fn stats_cmd(words: &[&str]) -> Result<String, String> {
-    let a = args(words)?;
+    let a = args(words, &["root", "chunks", "reach", "budget"])?;
     let [world_file] = a.plain.as_slice() else {
         return Err("stats needs one WORLD.txt".into());
     };
@@ -873,7 +878,19 @@ pub fn demo(o: &Demo) -> Result<(Files, String), String> {
 }
 
 fn demo_cmd(words: &[&str]) -> Result<String, String> {
-    let a = args(words)?;
+    let a = args(
+        words,
+        &[
+            "regions",
+            "chunks",
+            "towns",
+            "town-objects",
+            "town-radius",
+            "trees",
+            "seed",
+            "force",
+        ],
+    )?;
     let [dir] = a.plain.as_slice() else {
         return Err("demo needs one DIR".into());
     };
@@ -894,6 +911,41 @@ fn demo_cmd(words: &[&str]) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn subcommands_reject_unknown_options_before_using_the_filesystem() {
+        assert_eq!(
+            stats_cmd(&["fixture.txt", "--root", ".", "--budgte", "1"]).unwrap_err(),
+            "unknown option --budgte"
+        );
+        assert_eq!(
+            split_cmd(&[
+                "fixture.txt",
+                "--root",
+                ".",
+                "--into",
+                "regions",
+                "--budget",
+                "1"
+            ])
+            .unwrap_err(),
+            "unknown option --budget"
+        );
+        assert_eq!(
+            demo_cmd(&["fixture", "--root", "."]).unwrap_err(),
+            "unknown option --root"
+        );
+    }
+
+    #[test]
+    fn stats_accepts_a_valid_budget_option() {
+        let options = args(
+            &["fixture.txt", "--root", ".", "--budget", "1"],
+            &["root", "chunks", "reach", "budget"],
+        )
+        .unwrap();
+        assert_eq!(options.num("budget", 3584usize).unwrap(), 1);
+    }
 
     #[test]
     fn layout_matches_the_server() {
