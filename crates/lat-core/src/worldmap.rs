@@ -173,11 +173,17 @@ pub fn edge_step(link: &Link) -> Option<(i32, i32)> {
 /// name it), or `None` when it is missing; a missing neighbour still gets
 /// its cell, and is noted. Conflicts (two levels claiming one cell, one
 /// level reached at two cells) keep the first and are noted.
-pub fn from_links(
+pub fn from_links(start: &str, load: impl FnMut(&str) -> Option<Level>) -> Result<Built, String> {
+    from_links_with_key(start, load, str::to_ascii_lowercase)
+}
+
+/// Walk edge links using the identity assigned by the level loader. The first
+/// spelling used for each level is still written to the map.
+pub fn from_links_with_key(
     start: &str,
     mut load: impl FnMut(&str) -> Option<Level>,
+    key: impl Fn(&str) -> String,
 ) -> Result<Built, String> {
-    let key = |n: &str| n.to_ascii_lowercase();
     let mut notes = Vec::new();
     let mut at: HashMap<(i32, i32), String> = HashMap::new();
     let mut cell_of: HashMap<String, (i32, i32)> = HashMap::new();
